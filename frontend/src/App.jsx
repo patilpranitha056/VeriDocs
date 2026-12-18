@@ -7,11 +7,40 @@ function App() {
   const [file, setFile] = useState(null);
   const [documents, setDocuments] = useState([]);
 
-  const upload = () => {
-    if (!file) return alert("Select a document first");
-    setDocuments([...documents, { name: file.name, status: "Pending" }]);
-    setFile(null);
-    alert("Document uploaded!");
+  const upload = async () => {
+    if (!file) {
+      alert("Select a document first");
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("document", file);
+
+    try {
+      const response = await fetch(
+        "http://localhost:5000/api/documents/upload",
+        {
+          method: "POST",
+          body: formData
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message);
+      }
+
+      setDocuments([...documents, {
+        name: data.document.fileName,
+        status: data.document.status
+      }]);
+
+      setFile(null);
+      alert("Document uploaded successfully!");
+    } catch (error) {
+      alert(error.message);
+    }
   };
 
   const updateStatus = (index, status) => {
@@ -34,7 +63,10 @@ function App() {
 
       {page === "upload" && <>
         <h2>Upload Document</h2>
-        <input type="file" onChange={e => setFile(e.target.files[0])} />
+        <input
+          type="file"
+          onChange={e => setFile(e.target.files[0])}
+        />
         <button onClick={upload}>Submit</button>
       </>}
 

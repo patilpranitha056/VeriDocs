@@ -1,23 +1,40 @@
+
 const express = require("express");
+const multer = require("multer");
+const path = require("path");
 const Document = require("../models/Document");
 
 const router = express.Router();
 
-router.post("/upload", async (req, res) => {
-  try {
-    const { fileName } = req.body;
+// Store uploaded files
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, "uploads/");
+  },
+  filename: (req, file, cb) => {
+    cb(null, Date.now() + path.extname(file.originalname));
+  }
+});
 
-    if (!fileName) {
+const upload = multer({ storage });
+
+// Upload document
+router.post("/upload", upload.single("document"), async (req, res) => {
+  try {
+    if (!req.file) {
       return res.status(400).json({
-        message: "File name is required"
+        message: "Please select a document"
       });
     }
 
-    const document = new Document({ fileName });
+    const document = new Document({
+      fileName: req.file.originalname
+    });
+
     await document.save();
 
     res.status(201).json({
-      message: "Document saved successfully",
+      message: "Document uploaded successfully",
       document
     });
   } catch (error) {
