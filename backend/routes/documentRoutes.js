@@ -42,4 +42,34 @@ router.post("/upload", upload.single("document"), async (req, res) => {
   }
 });
 
+// Get all documents
+console.log("DOCUMENT ROUTES LOADED");
+router.get("/", async (req, res) => {
+  console.log("GET DOCUMENTS ROUTE CALLED");
+  try {
+    const documents = await Document.find().sort({ uploadedAt: -1 });
+    res.json(documents);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// Update document status
+router.put("/:id", async (req, res) => {
+  try {
+    const document = await Document.findByIdAndUpdate(
+      req.params.id,
+      { status: req.body.status },
+      { new: true }
+    );
+
+    if (!document) {
+      return res.status(404).json({ message: "Document not found" });
+    }
+
+    res.json(document);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
 module.exports = router;

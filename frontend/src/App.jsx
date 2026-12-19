@@ -1,11 +1,16 @@
-
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import "./App.css";
 
 function App() {
   const [page, setPage] = useState("dashboard");
   const [file, setFile] = useState(null);
   const [documents, setDocuments] = useState([]);
+  useEffect(() => {
+  fetch("http://localhost:5000/api/documents")
+    .then(res => res.json())
+    .then(data => setDocuments(data))
+    .catch(error => console.log(error));
+}, []);
 
   const upload = async () => {
     if (!file) {
@@ -31,10 +36,7 @@ function App() {
         throw new Error(data.message);
       }
 
-      setDocuments([...documents, {
-        name: data.document.fileName,
-        status: data.document.status
-      }]);
+      setDocuments([...documents, data.document]);
 
       setFile(null);
       alert("Document uploaded successfully!");
@@ -43,11 +45,34 @@ function App() {
     }
   };
 
-  const updateStatus = (index, status) => {
-    setDocuments(documents.map((doc, i) =>
-      i === index ? { ...doc, status } : doc
+  const updateStatus = async (id, status) => {
+  try {
+    const response = await fetch(
+      `http://localhost:5000/api/documents/${id}`,
+      {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ status })
+      }
+    );
+
+    const updatedDocument = await response.json();
+
+    if (!response.ok) {
+      throw new Error(updatedDocument.message);
+    }
+
+    setDocuments(documents.map(doc =>
+      doc._id === id ? updatedDocument : doc
     ));
-  };
+
+    alert("Status updated!");
+  } catch (error) {
+    alert(error.message);
+  }
+};
 
   return (
     <div className="app">
@@ -71,20 +96,22 @@ function App() {
       </>}
 
       {page === "status" && <>
-        <h2>My Documents</h2>
-        {documents.map((doc, i) =>
-          <p key={i}>{doc.name} - {doc.status}</p>
-        )}
-        {documents.length === 0 && <p>No documents found</p>}
-      </>}
+  <h2>My Documents</h2>
+  {documents.map((doc) =>
+    <p key={doc._id}>
+      {doc.fileName} - {doc.status}
+    </p>
+  )}
+  {documents.length === 0 && <p>No documents found</p>}
+</>}
 
       {page === "admin" && <>
         <h2>Admin Verification</h2>
         {documents.map((doc, i) => (
           <div key={i}>
-            <p>{doc.name} - {doc.status}</p>
-            <button onClick={() => updateStatus(i, "Approved")}>Approve</button>
-            <button onClick={() => updateStatus(i, "Rejected")}>Reject</button>
+            <p>{doc.fileName} - {doc.status}</p>
+            <button onClick={() => updateStatus(doc._id, "Approved")}>Approve</button>
+            <button onClick={() => updateStatus(doc._id, "Rejected")}>Reject</button>
           </div>
         ))}
       </>}
